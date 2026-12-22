@@ -1,0 +1,24 @@
+# Shown, not run. Shape only: OIDC login, build, test, deploy to AKS.
+name: factory-parallel-sandboxes
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Azure login via OIDC (no stored password)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Build image
+        run: docker build -t factory-parallel:${{ github.sha }} .
+      - name: Run tests
+        run: python3 -m pytest -q
+      - name: Deploy to AKS (shown, not run)
+        run: kubectl set image deployment/factory factory=factory-parallel:${{ github.sha }}
